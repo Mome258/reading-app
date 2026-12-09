@@ -65,18 +65,50 @@ async function getWorker(langs: string): Promise<Worker> {
   return worker
 }
 
+/** One recognised word and where it is on the framed part of the photo. */
+export interface OcrWord {
+  text: string
+  /** Position in percent of the framed area (0–100), for drawing tap targets. */
+  box: { x: number; y: number; width: number; height: number }
+}
+
+/** What a scan returns: the words (in reading order) and the page layout. */
+export interface ReadResult {
+  words: OcrWord[]
+  /** Paragraphs → lines → word numbers (indexes into `words`). */
+  layout: number[][][]
+}
+
 /** Recognises the text in a photo of a book page (or only in the cropped area). */
-export async function recognizeText(image: Blob, options: ReadOptions = {}): Promise<string> {
+export async function readPage(image: Blob, options: ReadOptions = {}): Promise<ReadResult> {
   reportProgress = options.onProgress ?? null
   try {
     const worker = await getWorker(TESSERACT_LANGS[options.language ?? 'both'])
     const prepared = await prepareImage(image, options.crop)
-    // `blocks: true` gives us each word with a confidence score.
-    const { data } = await worker.recognize(prepared, {}, { blocks: true })
-    return tidy(withoutJunk(data))
+    // `blocks: true` gives us each word with a confidence score and position.
+    const { data } = await worker.recognize(prepared.blob, {}, { blocks: true })
+    return withoutJunk(data, prepared.width, prepared.height)
   } finally {
     reportProgress = null
   }
+}
+
+/**
+ * The text of a scan as flowing text – all words, or only the words from
+ * number `from` to number `to` (when you picked the first and last word).
+ */
+export function textOf(result: ReadResult, from = 0, to = result.words.length - 1): string {
+  const inRange = (i: number) => i >= from && i <= to
+  const text = result.layout
+    .map((paragraph) =>
+      paragraph
+        .map((line) => line.filter(inRange).map((i) => result.words[i].text).join(' '))
+        .filter(Boolean)
+        .join('\n'),
+    )
+    .filter(Boolean)
+    .join('\n\n')
+  return tidy(text)
 }
 
 // Gets the photo ready for reading:
@@ -85,7 +117,10 @@ export async function recognizeText(image: Blob, options: ReadOptions = {}): Pro
 //    the long side makes reading several times faster without losing
 //    accuracy. Small crops are enlarged a little (up to 2x) for small print.
 // 3. Clean up: turn it into pure black text on white paper (see below).
-async function prepareImage(image: Blob, crop?: CropArea): Promise<Blob> {
+async function prepareImage(
+  image: Blob,
+  crop?: CropArea,
+): Promise<{ blob: Blob; width: number; height: number }> {
   const MAX = 2000
   const bitmap = await createImageBitmap(image) // also applies photo rotation
   const area = crop ?? { x: 0, y: 0, width: 100, height: 100 }
@@ -107,9 +142,10 @@ async function prepareImage(image: Blob, crop?: CropArea): Promise<Blob> {
   cleanUp(pixels)
   ctx.putImageData(pixels, 0, 0)
 
-  return new Promise((resolve, reject) =>
+  const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read photo'))), 'image/png'),
   )
+  return { blob, width: canvas.width, height: canvas.height }
 }
 
 // Photos of books are unevenly lit – especially the shadow near the spine,
@@ -174,24 +210,34 @@ function isRealWord(text: string, confidence: number): boolean {
   return COMMON_SHORT_WORDS.has(core.toLowerCase()) || confidence > 85 // short words
 }
 
-// Rebuilds the text from Tesseract's paragraphs and lines, minus the junk.
-function withoutJunk(page: Page): string {
-  if (!page.blocks) return page.text
-  return page.blocks
+// Keeps Tesseract's paragraphs, lines and words, minus the junk, and turns
+// each word's position into percent of the image (so it fits any screen size).
+function withoutJunk(page: Page, width: number, height: number): ReadResult {
+  const words: OcrWord[] = []
+  const layout = (page.blocks ?? [])
     .flatMap((block) => block.paragraphs)
     .map((paragraph) =>
       paragraph.lines
         .map((line) =>
           line.words
             .filter((word) => isRealWord(word.text, word.confidence))
-            .map((word) => word.text)
-            .join(' '),
+            .map(({ text, bbox }) => {
+              words.push({
+                text,
+                box: {
+                  x: (bbox.x0 / width) * 100,
+                  y: (bbox.y0 / height) * 100,
+                  width: ((bbox.x1 - bbox.x0) / width) * 100,
+                  height: ((bbox.y1 - bbox.y0) / height) * 100,
+                },
+              })
+              return words.length - 1
+            }),
         )
-        .filter(Boolean)
-        .join('\n'),
+        .filter((line) => line.length > 0),
     )
-    .filter(Boolean)
-    .join('\n\n')
+    .filter((paragraph) => paragraph.length > 0)
+  return { words, layout }
 }
 
 // Book lines are broken by the page width, not by meaning. This joins lines

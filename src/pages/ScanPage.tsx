@@ -4,20 +4,21 @@ import 'react-image-crop/dist/ReactCrop.css'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { addEntry, getBook } from '../db'
-import { recognizeText, type CropArea, type OcrProgress } from '../ocr'
+import { readPage, textOf, type CropArea, type OcrProgress, type ReadResult } from '../ocr'
 
 // The steps of scanning a page, in order.
 type State =
   | { step: 'pick' } // no photo yet
   | { step: 'crop' } // frame the passage on the photo
   | { step: 'reading'; progress: OcrProgress | null }
+  | { step: 'select' } // tap the first and last word of the quote
   | { step: 'edit' } // fix the recognised text, then save
   | { step: 'error'; message: string }
 
 // Where the frame starts: a band across the middle of the page.
 const START_CROP: PercentCrop = { unit: '%', x: 6, y: 30, width: 88, height: 30 }
 
-// Photo → crop → recognised text → edit → save as quote.
+// Photo → crop → recognised text → pick first/last word → edit → save as quote.
 // The photo is only kept in memory while this page is open; it is never saved.
 export default function ScanPage() {
   const { id: bookId = '' } = useParams()
@@ -35,6 +36,10 @@ export default function ScanPage() {
   const [text, setText] = useState('')
   const [page, setPage] = useState('')
   const [preview, setPreview] = useState<string | null>(null) // picture of the framed part
+  const [result, setResult] = useState<ReadResult | null>(null)
+  // Picked words: numbers of the first and last word. `next` says which one
+  // the next tap sets.
+  const [selection, setSelection] = useState({ from: 0, to: 0, next: 'first' as 'first' | 'last' })
 
   // Counts scans, so results of an older scan are ignored after a retake
   // or after leaving the page.
@@ -74,16 +79,22 @@ export default function ScanPage() {
     const current = () => id === scanId.current
     setState({ step: 'reading', progress: null })
     setPreview(null)
-    cropPreview(photo, area).then((url) => current() && setPreview(url))
-    recognizeText(photo, {
+    const previewReady = cropPreview(photo, area).then((url) => {
+      if (current()) setPreview(url)
+    })
+    readPage(photo, {
       crop: area,
       language: book?.language,
       onProgress: (progress) => current() && setState({ step: 'reading', progress }),
     })
-      .then((result) => {
+      .then(async (read) => {
+        await previewReady // the word picker draws on top of this picture
         if (!current()) return
-        setText(result)
-        setState({ step: 'edit' })
+        setResult(read)
+        selectAll(read)
+        setText(textOf(read))
+        // Nothing to pick from if no words were found.
+        setState({ step: read.words.length > 0 ? 'select' : 'edit' })
       })
       .catch(() => {
         if (!current()) return
@@ -93,6 +104,25 @@ export default function ScanPage() {
             'Text recognition failed. The first scan needs an internet connection to download the recognition data – please check your connection and try again.',
         })
       })
+  }
+
+  // Starts with all words picked, so "Continue" keeps the whole frame.
+  function selectAll(read = result) {
+    setSelection({ from: 0, to: Math.max(0, (read?.words.length ?? 1) - 1), next: 'first' })
+  }
+
+  // First tap = first word, second tap = last word, then it starts over.
+  function tapWord(i: number) {
+    if (selection.next === 'first') {
+      setSelection({ from: i, to: i, next: 'last' })
+    } else {
+      setSelection({ from: Math.min(selection.from, i), to: Math.max(selection.from, i), next: 'first' })
+    }
+  }
+
+  function finishSelection() {
+    if (result) setText(textOf(result, selection.from, selection.to))
+    setState({ step: 'edit' })
   }
 
   async function handleSave(e: FormEvent) {
@@ -174,6 +204,43 @@ export default function ScanPage() {
         </>
       )}
 
+      {state.step === 'select' && result && preview && (
+        <>
+          <p className="muted pick-hint">
+            {selection.next === 'first'
+              ? 'Tap the first word of your quote – or continue to keep all the text.'
+              : 'Now tap the last word.'}
+          </p>
+          <div className="word-picker">
+            <img src={preview} alt="The part of the page you framed" />
+            {result.words.map((word, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`word-box ${i >= selection.from && i <= selection.to ? 'picked' : ''}`}
+                style={{
+                  left: `${word.box.x}%`,
+                  top: `${word.box.y}%`,
+                  width: `${word.box.width}%`,
+                  height: `${word.box.height}%`,
+                }}
+                aria-label={word.text}
+                onClick={() => tapWord(i)}
+              />
+            ))}
+          </div>
+          <p className="picked-text">{textOf(result, selection.from, selection.to)}</p>
+          <div className="button-stack">
+            <button type="button" className="button primary wide" onClick={finishSelection}>
+              Continue
+            </button>
+            <button type="button" className="button secondary wide" onClick={() => selectAll()}>
+              Select all text
+            </button>
+          </div>
+        </>
+      )}
+
       {state.step === 'edit' && (
         <form onSubmit={handleSave} className="form">
           {preview && (
@@ -200,6 +267,11 @@ export default function ScanPage() {
           <button type="submit" className="button primary wide" disabled={!text.trim()}>
             Save as quote
           </button>
+          {result && result.words.length > 0 && (
+            <button type="button" className="button secondary wide" onClick={() => setState({ step: 'select' })}>
+              Change selected words
+            </button>
+          )}
           <button type="button" className="button secondary wide" onClick={() => setState({ step: 'crop' })}>
             Change frame
           </button>

@@ -525,3 +525,56 @@ textarea {
   border: 1px solid var(--border);
   background: var(--surface);
 }
+
+/* Picking the first and last word: invisible tap areas over each word. */
+.pick-hint {
+  /* Same height for both instructions, so the photo doesn't jump between taps. */
+  min-height: 3em;
+}
+
+.word-picker {
+  position: relative;
+  margin: 12px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.word-picker img {
+  display: block;
+  width: 100%;
+}
+
+.word-box {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tap area slightly bigger than the word, so it is easier to hit. */
+.word-box::before {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+}
+
+.word-box.picked {
+  background: color-mix(in srgb, var(--scan) 35%, transparent);
+}
+
+.picked-text {
+  font-family: var(--serif);
+  max-height: 22vh;
+  overflow-y: auto;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--scan);
+  background: var(--surface);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
