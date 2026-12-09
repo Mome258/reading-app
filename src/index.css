@@ -425,7 +425,10 @@ textarea {
 .crop-photo {
   display: block;
   max-width: 100%;
-  max-height: 62vh; /* leaves room for the buttons below */
+  /* Screen height minus the title and the two buttons, so the buttons
+     are visible without scrolling. */
+  max-height: 50vh;
+  max-height: max(220px, calc(100dvh - 440px));
 }
 
 /* Bigger, easier-to-grab corner handles (the crop tool's own settings). */

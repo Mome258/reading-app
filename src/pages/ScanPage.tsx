@@ -124,19 +124,14 @@ export default function ScanPage() {
           <p className="muted">
             Take a photo of the page, then frame the passage you want.
           </p>
-          <PhotoTip />
           {pickButton('Take or choose photo')}
+          <PhotoTip />
         </>
       )}
 
       {state.step === 'crop' && photoUrl && (
         <>
           <p className="muted">Drag the frame and its corners around the passage you want.</p>
-          {book && !book.language && (
-            <p className="notice">
-              Tip: set this book's language (Edit book) – photos are then read more accurately.
-            </p>
-          )}
           <ReactCrop
             crop={crop}
             onChange={(_, percent) => setCrop(percent)}
@@ -160,6 +155,11 @@ export default function ScanPage() {
               Use whole page
             </button>
           </div>
+          {book && !book.language && (
+            <p className="tip">
+              Tip: set this book's language (Edit book) – photos are then read more accurately.
+            </p>
+          )}
         </>
       )}
 
