@@ -6,6 +6,8 @@
   --muted: #7a6f63;
   --border: #e6ddd0;
   --accent: #8a5a2b;
+  --accent-text: #fffdf9;
+  --danger: #b3412e;
 
   --serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --sans: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -26,6 +28,8 @@
     --muted: #a59a8c;
     --border: #3a352f;
     --accent: #d9a46a;
+    --accent-text: #1c1a17;
+    --danger: #e0806c;
   }
 }
 
@@ -57,10 +61,207 @@ h1 {
   color: var(--muted);
 }
 
-.card {
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* ---------- Page layout ---------- */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.top-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.top-nav a {
+  padding: 8px 0; /* bigger tap area */
+}
+
+.section-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 28px 0 8px;
+}
+
+.empty {
+  margin-top: 32px;
+  padding: 24px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+}
+
+.empty p {
+  margin: 4px 0;
+}
+
+/* ---------- Book list ---------- */
+
+.book-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 16px 18px;
-  margin-top: 24px;
+  overflow: hidden;
+}
+
+.book-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.book-row {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+  color: var(--text);
+}
+
+.book-row:active {
+  background: var(--bg);
+}
+
+.book-title {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* ---------- Book page ---------- */
+
+.author {
+  font-size: 1.1rem;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.status {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.status-reading {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- Forms and buttons ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.field > span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+input,
+textarea {
+  font: inherit;
+  font-size: 17px; /* 16px+ stops iPhone from zooming in */
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  width: 100%;
+}
+
+input:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.segmented {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.segmented button {
+  flex: 1;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px;
+  cursor: pointer;
+}
+
+.segmented button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.button.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button.danger {
+  background: none;
+  color: var(--danger);
+  border-color: var(--border);
+  margin-top: 32px;
+}
+
+.button.wide {
+  width: 100%;
+  padding: 14px;
 }
