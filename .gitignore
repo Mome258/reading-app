@@ -25,3 +25,9 @@ dist-ssr
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Private files: stay on this Mac only, never uploaded to GitHub
+about-me.md
+CLAUDE.md
+docs/
+.claude/
