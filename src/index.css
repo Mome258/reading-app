@@ -413,15 +413,34 @@ textarea {
 
 /* ---------- Scan page ---------- */
 
-.scan-photo {
+.crop-area {
   display: block;
-  width: 100%;
-  max-height: 45vh;
-  object-fit: contain;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  margin: 8px 0 16px;
+  margin: 8px auto 16px;
+  border-radius: 8px;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.crop-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh; /* leaves room for the buttons below */
+}
+
+/* Bigger, easier-to-grab corner handles (the crop tool's own settings). */
+.crop-area {
+  --rc-drag-handle-size: 14px;
+  --rc-drag-handle-mobile-size: 22px;
+  --rc-drag-handle-bg-colour: var(--accent);
+  --rc-border-color: #fff;
+  --rc-focus-color: var(--accent);
+}
+
+.button-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .field-narrow {
