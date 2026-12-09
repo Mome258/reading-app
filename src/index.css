@@ -481,3 +481,25 @@ textarea {
   padding-left: 12px;
   margin: 12px 0 16px;
 }
+
+/* The framed part of the photo stays visible at the top while you scroll
+   and type, so you can compare it with the recognised text. */
+.crop-preview {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 8px 0;
+  margin: -8px 0 0;
+}
+
+.crop-preview img {
+  display: block;
+  width: 100%;
+  max-height: 32vh;
+  object-fit: contain;
+  object-position: left top;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}

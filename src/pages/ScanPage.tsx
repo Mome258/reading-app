@@ -34,6 +34,7 @@ export default function ScanPage() {
   const [crop, setCrop] = useState<PercentCrop>(START_CROP)
   const [text, setText] = useState('')
   const [page, setPage] = useState('')
+  const [preview, setPreview] = useState<string | null>(null) // picture of the framed part
 
   // Counts scans, so results of an older scan are ignored after a retake
   // or after leaving the page.
@@ -72,6 +73,8 @@ export default function ScanPage() {
     const id = ++scanId.current
     const current = () => id === scanId.current
     setState({ step: 'reading', progress: null })
+    setPreview(null)
+    cropPreview(photo, area).then((url) => current() && setPreview(url))
     recognizeText(photo, {
       crop: area,
       language: book?.language,
@@ -173,8 +176,13 @@ export default function ScanPage() {
 
       {state.step === 'edit' && (
         <form onSubmit={handleSave} className="form">
+          {preview && (
+            <div className="crop-preview">
+              <img src={preview} alt="The part of the page you framed" />
+            </div>
+          )}
           <label className="field">
-            <span>Recognised text – fix any errors</span>
+            <span>Recognised text – compare with the photo above and fix any errors</span>
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -201,6 +209,25 @@ export default function ScanPage() {
       )}
     </main>
   )
+}
+
+// A small picture of just the framed part (in its original colours), shown
+// above the text so you can compare the two while correcting.
+async function cropPreview(photo: Blob, area?: CropArea): Promise<string> {
+  const MAX = 1400
+  const bitmap = await createImageBitmap(photo)
+  const a = area ?? { x: 0, y: 0, width: 100, height: 100 }
+  const sx = (a.x / 100) * bitmap.width
+  const sy = (a.y / 100) * bitmap.height
+  const sw = Math.max(1, (a.width / 100) * bitmap.width)
+  const sh = Math.max(1, (a.height / 100) * bitmap.height)
+  const scale = Math.min(1, MAX / Math.max(sw, sh))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(sw * scale)
+  canvas.height = Math.round(sh * scale)
+  canvas.getContext('2d')!.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  return canvas.toDataURL('image/jpeg', 0.85)
 }
 
 function PhotoTip() {
