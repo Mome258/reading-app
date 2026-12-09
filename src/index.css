@@ -265,3 +265,96 @@ textarea:focus {
   width: 100%;
   padding: 14px;
 }
+
+/* ---------- Quotes & notes ---------- */
+
+.entry-list {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.entry {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  color: var(--text);
+}
+
+.entry:active {
+  background: var(--bg);
+}
+
+.entry-quote {
+  border-left: 4px solid var(--accent);
+}
+
+.entry-text {
+  margin: 0;
+  white-space: pre-wrap; /* keep line breaks */
+  overflow-wrap: anywhere;
+}
+
+.entry-quote .entry-text {
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+
+.entry-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.entry-meta {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.quote-input {
+  font-family: var(--serif);
+}
+
+.field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.field-row .field:first-child {
+  flex: 0 0 34%;
+}
+
+.field-row .field:last-child {
+  flex: 1;
+}
+
+/* Floating "+ Add" button, easy to reach with the thumb. */
+.fab {
+  position: fixed;
+  right: max(20px, calc(50vw - 300px));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  padding: 14px 22px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.with-fab {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}

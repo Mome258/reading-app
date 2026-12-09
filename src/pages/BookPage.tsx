@@ -1,17 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useParams } from 'react-router'
-import { getBook } from '../db'
+import { getBook, listEntries, type Entry } from '../db'
 
 export default function BookPage() {
   const { id = '' } = useParams()
   // useLiveQuery returns undefined while loading, so "null" means "not found".
   const book = useLiveQuery(async () => (await getBook(id)) ?? null, [id])
+  const entries = useLiveQuery(() => listEntries(id), [id])
 
-  if (book === undefined) return null
+  if (book === undefined || entries === undefined) return null
   if (book === null) return <NotFound />
 
   return (
-    <main className="page">
+    <main className="page with-fab">
       <nav className="top-nav">
         <Link to="/">← My books</Link>
         <Link to={`/books/${book.id}/edit`}>Edit</Link>
@@ -23,11 +24,54 @@ export default function BookPage() {
         {book.status === 'reading' ? 'Currently reading' : 'Finished'}
       </span>
 
-      <div className="empty">
-        <p className="muted">Your quotes and notes for this book will appear here.</p>
-      </div>
+      {entries.length === 0 ? (
+        <div className="empty">
+          <p>Nothing saved yet.</p>
+          <p className="muted">Tap “+ Add” to save a quote or one of your thoughts.</p>
+        </div>
+      ) : (
+        <ul className="entry-list">
+          {entries.map((entry) => (
+            <li key={entry.id}>
+              <EntryCard entry={entry} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Link to={`/books/${book.id}/entries/new`} className="button primary fab">
+        + Add
+      </Link>
     </main>
   )
+}
+
+function EntryCard({ entry }: { entry: Entry }) {
+  const meta = [
+    entry.page && `p. ${entry.page}`,
+    entry.chapter,
+    formatDate(entry.createdAt),
+  ].filter(Boolean)
+
+  return (
+    <Link to={`/books/${entry.bookId}/entries/${entry.id}`} className={`entry entry-${entry.type}`}>
+      {entry.type === 'note' && <span className="entry-label">My note</span>}
+      {entry.type === 'quote' ? (
+        <blockquote className="entry-text">{entry.text}</blockquote>
+      ) : (
+        <p className="entry-text">{entry.text}</p>
+      )}
+      <span className="entry-meta">{meta.join(' · ')}</span>
+    </Link>
+  )
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 function NotFound() {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { addBook, deleteBook, getBook, updateBook, type BookStatus } from '../db'
+import { addBook, countEntries, deleteBook, getBook, updateBook, type BookStatus } from '../db'
 
 // One form for both "Add book" (no id in the address) and "Edit book".
 export default function BookFormPage() {
@@ -41,7 +41,9 @@ export default function BookFormPage() {
 
   async function handleDelete() {
     if (!id) return
-    if (!window.confirm(`Delete "${title}"? This can't be undone.`)) return
+    const count = await countEntries(id)
+    const extra = count > 0 ? ` and its ${count} saved ${count === 1 ? 'entry' : 'entries'}` : ''
+    if (!window.confirm(`Delete "${title}"${extra}? This can't be undone.`)) return
     await deleteBook(id)
     navigate('/', { replace: true })
   }
