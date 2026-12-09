@@ -52,6 +52,16 @@ export default function BackupPage() {
     }
   }
 
+  // Test helper: only exists while developing, never in the published app.
+  async function handleLoadSample() {
+    const { sampleBackup } = await import('../dev/sampleData')
+    const added = await importBackup(sampleBackup)
+    setMessage({
+      kind: 'ok',
+      text: `Sample data loaded: ${books(added.books)} and ${entries(added.entries)}.`,
+    })
+  }
+
   return (
     <main className="page">
       <nav className="top-nav">
@@ -85,6 +95,18 @@ export default function BackupPage() {
           <input type="file" onChange={handleImport} className="visually-hidden" />
         </label>
       </section>
+
+      {import.meta.env.DEV && (
+        <section className="backup-block">
+          <h2 className="section-title">Testing only</h2>
+          <p className="muted">
+            Loads 3 made-up books with quotes and notes. This button is not in the published app.
+          </p>
+          <button type="button" className="button wide secondary" onClick={handleLoadSample}>
+            Load sample data
+          </button>
+        </section>
+      )}
     </main>
   )
 }
