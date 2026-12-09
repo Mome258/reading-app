@@ -1,6 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { addBook, countEntries, deleteBook, getBook, updateBook, type BookStatus } from '../db'
+import {
+  addBook,
+  countEntries,
+  deleteBook,
+  getBook,
+  updateBook,
+  type BookLanguage,
+  type BookStatus,
+} from '../db'
 
 // One form for both "Add book" (no id in the address) and "Edit book".
 export default function BookFormPage() {
@@ -11,6 +19,7 @@ export default function BookFormPage() {
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
   const [status, setStatus] = useState<BookStatus>('reading')
+  const [language, setLanguage] = useState<BookLanguage | undefined>(isEdit ? undefined : 'en')
   const [loaded, setLoaded] = useState(!isEdit)
 
   // When editing, fill the form with the saved book once.
@@ -21,6 +30,7 @@ export default function BookFormPage() {
         setTitle(book.title)
         setAuthor(book.author)
         setStatus(book.status)
+        setLanguage(book.language)
       }
       setLoaded(true)
     })
@@ -29,7 +39,7 @@ export default function BookFormPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!title.trim()) return
-    const input = { title, author, status }
+    const input = { title, author, status, language }
     if (id) {
       await updateBook(id, input)
       navigate(`/books/${id}`, { replace: true })
@@ -92,6 +102,23 @@ export default function BookFormPage() {
                 onClick={() => setStatus(s)}
               >
                 {s === 'reading' ? 'Reading' : 'Finished'}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="field">
+          <span>Language of the book (for reading photos)</span>
+          <div className="segmented">
+            {(['en', 'de'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                className={language === l ? 'active' : ''}
+                aria-pressed={language === l}
+                onClick={() => setLanguage(l)}
+              >
+                {l === 'en' ? 'English' : 'German'}
               </button>
             ))}
           </div>

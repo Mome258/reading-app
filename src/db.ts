@@ -5,16 +5,20 @@ import Dexie, { type EntityTable } from 'dexie'
 
 export type BookStatus = 'reading' | 'finished'
 
+/** The language the book is written in. Used to read photos more accurately. */
+export type BookLanguage = 'en' | 'de'
+
 export interface Book {
   id: string // random unique ID (UUID), safe for syncing later
   title: string
   author: string
   status: BookStatus
+  language?: BookLanguage // missing for books added before this setting existed
   createdAt: string // ISO date-time
   updatedAt: string // ISO date-time
 }
 
-export type BookInput = Pick<Book, 'title' | 'author' | 'status'>
+export type BookInput = Pick<Book, 'title' | 'author' | 'status' | 'language'>
 
 export type EntryType = 'quote' | 'note'
 
@@ -92,7 +96,12 @@ export async function deleteBook(id: string): Promise<void> {
 }
 
 function clean(input: BookInput): BookInput {
-  return { title: input.title.trim(), author: input.author.trim(), status: input.status }
+  return {
+    title: input.title.trim(),
+    author: input.author.trim(),
+    status: input.status,
+    language: input.language,
+  }
 }
 
 // ---------- Quotes & notes ----------

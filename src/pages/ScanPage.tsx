@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import ReactCrop, { type PercentCrop } from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { addEntry } from '../db'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { addEntry, getBook } from '../db'
 import { recognizeText, type CropArea, type OcrProgress } from '../ocr'
 
 // The steps of scanning a page, in order.
@@ -23,6 +24,7 @@ export default function ScanPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const backTo = `/books/${bookId}`
+  const book = useLiveQuery(() => getBook(bookId), [bookId])
 
   // The book page can hand over a photo that was just taken.
   const handedOver = (location.state as { photo?: File } | null)?.photo ?? null
@@ -70,7 +72,11 @@ export default function ScanPage() {
     const id = ++scanId.current
     const current = () => id === scanId.current
     setState({ step: 'reading', progress: null })
-    recognizeText(photo, area, (progress) => current() && setState({ step: 'reading', progress }))
+    recognizeText(photo, {
+      crop: area,
+      language: book?.language,
+      onProgress: (progress) => current() && setState({ step: 'reading', progress }),
+    })
       .then((result) => {
         if (!current()) return
         setText(result)
@@ -113,9 +119,9 @@ export default function ScanPage() {
       {state.step === 'pick' && (
         <>
           <p className="muted">
-            Take a photo of the page – flat, sharp and well lit works best. Then frame the passage
-            you want.
+            Take a photo of the page, then frame the passage you want.
           </p>
+          <PhotoTip />
           {pickButton('Take or choose photo')}
         </>
       )}
@@ -123,6 +129,11 @@ export default function ScanPage() {
       {state.step === 'crop' && photoUrl && (
         <>
           <p className="muted">Drag the frame and its corners around the passage you want.</p>
+          {book && !book.language && (
+            <p className="notice">
+              Tip: set this book's language (Edit book) – photos are then read more accurately.
+            </p>
+          )}
           <ReactCrop
             crop={crop}
             onChange={(_, percent) => setCrop(percent)}
@@ -185,9 +196,19 @@ export default function ScanPage() {
             Change frame
           </button>
           {pickButton('Retake photo', false)}
+          <PhotoTip />
         </form>
       )}
     </main>
+  )
+}
+
+function PhotoTip() {
+  return (
+    <p className="tip">
+      For best results: press the page flat with your hand, hold the phone parallel to the page,
+      and avoid shadows. Text close to the spine is the hardest to read.
+    </p>
   )
 }
 

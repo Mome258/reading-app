@@ -473,3 +473,11 @@ textarea {
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }
 }
+
+.tip {
+  font-size: 0.9rem;
+  color: var(--muted);
+  border-left: 3px solid var(--border);
+  padding-left: 12px;
+  margin: 12px 0 16px;
+}
