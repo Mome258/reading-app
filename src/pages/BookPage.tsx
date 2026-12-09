@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { getBook, listEntries, type Entry } from '../db'
 
 export default function BookPage() {
@@ -7,6 +7,7 @@ export default function BookPage() {
   // useLiveQuery returns undefined while loading, so "null" means "not found".
   const book = useLiveQuery(async () => (await getBook(id)) ?? null, [id])
   const entries = useLiveQuery(() => listEntries(id), [id])
+  const navigate = useNavigate()
 
   if (book === undefined || entries === undefined) return null
   if (book === null) return <NotFound />
@@ -27,7 +28,7 @@ export default function BookPage() {
       {entries.length === 0 ? (
         <div className="empty">
           <p>Nothing saved yet.</p>
-          <p className="muted">Tap “+ Add” to save a quote or one of your thoughts.</p>
+          <p className="muted">Tap “+ Add” to type a quote or thought, or “Scan page” to take a photo of a passage.</p>
         </div>
       ) : (
         <ul className="entry-list">
@@ -39,9 +40,25 @@ export default function BookPage() {
         </ul>
       )}
 
-      <Link to={`/books/${book.id}/entries/new`} className="button primary fab">
-        + Add
-      </Link>
+      <div className="fab-row">
+        {/* Opens the camera / photo library straight away, then the scan page. */}
+        <label className="button secondary fab-button">
+          Scan page
+          <input
+            type="file"
+            accept="image/*"
+            className="visually-hidden"
+            onChange={(e) => {
+              const photo = e.target.files?.[0]
+              e.target.value = ''
+              if (photo) navigate(`/books/${book.id}/scan`, { state: { photo } })
+            }}
+          />
+        </label>
+        <Link to={`/books/${book.id}/entries/new`} className="button primary fab-button">
+          + Add
+        </Link>
+      </div>
     </main>
   )
 }
