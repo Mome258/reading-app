@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import ScanButton from '../components/ScanButton'
 import { addEntry, deleteEntry, getEntry, updateEntry, type EntryType } from '../db'
 
 // One form for adding and editing a quote or note.
@@ -69,13 +70,20 @@ export default function EntryFormPage() {
           ))}
         </div>
 
+        {type === 'quote' && !isEdit && (
+          <div className="scan-offer">
+            <ScanButton bookId={bookId} className="wide" />
+            <span className="muted">or type it below</span>
+          </div>
+        )}
+
         <label className="field">
           <span>{type === 'quote' ? 'Quote from the book' : 'Your thought'}</span>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={7}
-            autoFocus={!isEdit}
+            autoFocus={!isEdit && type === 'note'}
             required
             className={type === 'quote' ? 'quote-input' : ''}
           />

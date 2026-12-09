@@ -8,6 +8,8 @@
   --accent: #8a5a2b;
   --accent-text: #fffdf9;
   --danger: #b3412e;
+  --scan: #3d6b55; /* deep green: the "Scan page" button */
+  --scan-text: #fffdf9;
 
   --serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --sans: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -30,6 +32,8 @@
     --accent: #d9a46a;
     --accent-text: #1c1a17;
     --danger: #e0806c;
+    --scan: #7fb89a;
+    --scan-text: #1c1a17;
   }
 }
 
@@ -362,6 +366,21 @@ textarea {
 
 .with-fab {
   padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+/* "Scan page" button: its own colour, so it stands apart from "+ Add". */
+.button.scan {
+  background: var(--scan);
+  color: var(--scan-text);
+  border-color: var(--scan);
+}
+
+.scan-offer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
 }
 
 /* ---------- Backup ---------- */
