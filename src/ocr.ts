@@ -2,9 +2,10 @@
 // later without touching the rest of the app.
 //
 // Engine: Tesseract.js – free, open source, runs entirely on the device.
-// The photo never leaves the phone. The first time, the browser downloads the
-// recognition program and the language data (a few MB) from a free CDN;
-// after that they're cached and it also works offline.
+// The photo never leaves the phone. The recognition program is shipped with
+// the app (see vite.config.ts). The language data (a few MB) is downloaded
+// from a free CDN on the first scan and then kept on the device, so after
+// that, scanning also works offline.
 
 import { createWorker, type Worker } from 'tesseract.js'
 import type { BookLanguage } from './db'
@@ -41,7 +42,11 @@ let reportProgress: ((p: OcrProgress) => void) | null = null
 async function getWorker(langs: string): Promise<Worker> {
   if (!workerPromise) {
     workerLangs = langs
+    const ownFiles = new URL(`${import.meta.env.BASE_URL}${__TESSERACT_DIR__}/`, location.href).href
     workerPromise = createWorker(langs, undefined, {
+      workerPath: `${ownFiles}worker.min.js`,
+      corePath: ownFiles,
+      workerBlobURL: false,
       logger: (m) => {
         if (!reportProgress) return
         const stage = m.status === 'recognizing text' ? 'reading' : 'loading'

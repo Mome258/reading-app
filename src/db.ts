@@ -218,3 +218,20 @@ export async function importBackup(backup: Backup): Promise<{ books: number; ent
   })
   return { books, entries }
 }
+
+// ---------- Keep data safe ----------
+
+/**
+ * Asks the browser to keep this app's data permanently. Without this, a
+ * browser may delete website data to free up space when the device runs low.
+ * The browser decides on its own (no pop-up); the answer is only informative.
+ */
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (!navigator.storage?.persist) return false
+    if (await navigator.storage.persisted()) return true
+    return await navigator.storage.persist()
+  } catch {
+    return false
+  }
+}
