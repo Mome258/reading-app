@@ -136,3 +136,76 @@ function cleanEntry(input: EntryInput): EntryInput {
     chapter: input.chapter?.trim() || undefined,
   }
 }
+
+// ---------- Backup (export / import) ----------
+
+const BACKUP_FORMAT_VERSION = 1
+
+export interface Backup {
+  app: 'reading-app'
+  formatVersion: number
+  exportedAt: string
+  books: Book[]
+  entries: Entry[]
+}
+
+export async function exportBackup(): Promise<Backup> {
+  const [books, entries] = await Promise.all([db.books.toArray(), db.entries.toArray()])
+  return {
+    app: 'reading-app',
+    formatVersion: BACKUP_FORMAT_VERSION,
+    exportedAt: now(),
+    books,
+    entries,
+  }
+}
+
+/** Checks a file's content and returns it as a backup, or throws a readable error. */
+export function parseBackup(json: string): Backup {
+  let data: unknown
+  try {
+    data = JSON.parse(json)
+  } catch {
+    throw new Error('This file is not a backup from this app.')
+  }
+  const b = data as Partial<Backup>
+  if (b?.app !== 'reading-app' || !Array.isArray(b.books) || !Array.isArray(b.entries)) {
+    throw new Error('This file is not a backup from this app.')
+  }
+  if (typeof b.formatVersion !== 'number' || b.formatVersion > BACKUP_FORMAT_VERSION) {
+    throw new Error('This backup was made with a newer version of the app.')
+  }
+  const okBook = (x: Book) => typeof x?.id === 'string' && typeof x.title === 'string'
+  const okEntry = (x: Entry) =>
+    typeof x?.id === 'string' && typeof x.bookId === 'string' && typeof x.text === 'string'
+  if (!b.books.every(okBook) || !b.entries.every(okEntry)) {
+    throw new Error('This backup file seems to be damaged.')
+  }
+  return b as Backup
+}
+
+/**
+ * Merges a backup into the app. Nothing is deleted: items that aren't in the
+ * app yet are added, and if an item exists in both, the newer version wins.
+ */
+export async function importBackup(backup: Backup): Promise<{ books: number; entries: number }> {
+  let books = 0
+  let entries = 0
+  await db.transaction('rw', db.books, db.entries, async () => {
+    for (const book of backup.books) {
+      const existing = await db.books.get(book.id)
+      if (!existing || existing.updatedAt < book.updatedAt) {
+        await db.books.put(book)
+        books++
+      }
+    }
+    for (const entry of backup.entries) {
+      const existing = await db.entries.get(entry.id)
+      if (!existing || existing.updatedAt < entry.updatedAt) {
+        await db.entries.put(entry)
+        entries++
+      }
+    }
+  })
+  return { books, entries }
+}

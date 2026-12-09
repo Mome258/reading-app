@@ -358,3 +358,50 @@ textarea {
 .with-fab {
   padding-bottom: calc(100px + env(safe-area-inset-bottom));
 }
+
+/* ---------- Backup ---------- */
+
+.page-footer {
+  margin-top: 40px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.page-footer a {
+  display: inline-block;
+  padding: 8px;
+}
+
+.backup-block {
+  margin-top: 8px;
+}
+
+.backup-block p {
+  margin: 0 0 12px;
+}
+
+.button.secondary {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--border);
+}
+
+.notice {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.notice-error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

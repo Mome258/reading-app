@@ -27,6 +27,10 @@ export default function BooksPage() {
 
       {reading.length > 0 && <BookSection title="Currently reading" books={reading} />}
       {finished.length > 0 && <BookSection title="Finished" books={finished} />}
+
+      <footer className="page-footer">
+        <Link to="/backup">Backup &amp; restore</Link>
+      </footer>
     </main>
   )
 }
